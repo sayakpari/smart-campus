@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { env } from '../config/env.js';
 import { User, Student, Teacher } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -55,10 +56,14 @@ export async function buildProfile(user) {
   return base;
 }
 
+// Pre-computed hash used to spend equal bcrypt time for unknown emails (prevents timing-based enumeration).
+const DUMMY_HASH = bcrypt.hashSync('timing-equaliser-not-a-real-password', 12);
+
 export async function login({ email, password }, userAgent) {
   const user = await User.findOne({ email }).select('+password');
+  const valid = user ? await user.comparePassword(password) : await bcrypt.compare(password, DUMMY_HASH).then(() => false);
   // Same generic message for unknown email and wrong password (no account enumeration).
-  if (!user || !(await user.comparePassword(password))) throw ApiError.unauthorized('Invalid email or password');
+  if (!user || !valid) throw ApiError.unauthorized('Invalid email or password');
   if (!user.isActive) throw ApiError.forbidden('Your account has been deactivated. Contact the administrator.');
 
   if (user.role !== ROLES.ADMIN) {

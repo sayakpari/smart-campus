@@ -14,7 +14,8 @@
     "seed:admin": "node src/seeds/createAdmin.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:local": "node scripts/local-db.js"
+    "db:local": "node scripts/local-db.js",
+    "docs:generate": "node scripts/generate-docs.js"
   },
   "license": "MIT",
   "dependencies": {
