@@ -6,9 +6,10 @@ export const REFRESH_COOKIE = 'sc_refresh';
 
 const cookieOptions = (expires) => ({
   httpOnly: true,
-  secure: env.isProduction,
-  // Frontend and API live on different sites in production (Vercel/Render), so the cookie must be SameSite=None + Secure.
-  sameSite: env.isProduction ? 'none' : 'lax',
+  // SameSite=None requires Secure. In production the cookie is always Secure (HTTPS only).
+  secure: env.isProduction || env.cookieSameSite === 'none',
+  // Cross-site deployments (Vercel frontend -> Render API) need 'none'; a same-origin proxy can use 'lax'.
+  sameSite: env.cookieSameSite,
   path: '/api/v1/auth',
   signed: true,
   expires,

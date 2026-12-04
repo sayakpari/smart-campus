@@ -13,6 +13,10 @@ const schema = z.object({
   JWT_REFRESH_EXPIRES_DAYS: z.coerce.number().int().positive().default(7),
   CLIENT_URL: z.string().min(1).default('http://localhost:5173'),
   COOKIE_SECRET: z.string().min(16, 'COOKIE_SECRET must be at least 16 characters'),
+  // 'none' when the frontend calls the API cross-site (Vercel -> Render); 'lax' when proxied same-origin.
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).optional(),
+  // Number of reverse proxies in front of the app (Render = 1; Vercel rewrite -> Render = 2).
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
 });
 
 function loadEnv() {
@@ -29,11 +33,16 @@ function loadEnv() {
     console.error('[config] JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different.');
     process.exit(1);
   }
+  const clientOrigins = env.CLIENT_URL.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+  if (env.NODE_ENV === 'production' && clientOrigins.some((o) => o.includes('localhost'))) {
+    console.warn('[config] CLIENT_URL contains localhost in production. Set it to the deployed frontend URL.');
+  }
   return {
     ...env,
+    cookieSameSite: env.COOKIE_SAMESITE || (env.NODE_ENV === 'production' ? 'none' : 'lax'),
     isProduction: env.NODE_ENV === 'production',
     isTest: env.NODE_ENV === 'test',
-    clientOrigins: env.CLIENT_URL.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),
+    clientOrigins,
   };
 }
 

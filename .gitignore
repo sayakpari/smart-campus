@@ -24,3 +24,6 @@ Thumbs.db
 
 # Deployment tooling
 .vercel/
+
+# Local development database files
+backend/.local-db/

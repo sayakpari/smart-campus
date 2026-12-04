@@ -14,7 +14,8 @@ import { openApiSpec } from './docs/openapi.js';
 export function createApp() {
   const app = express();
 
-  app.set('trust proxy', 1); // Render/Vercel sit behind a proxy; needed for correct client IPs in rate limiting.
+  // Render (and optionally a Vercel rewrite) sit in front of the app; needed for correct client IPs in rate limiting.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
 
   app.use(helmet());
