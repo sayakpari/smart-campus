@@ -5,9 +5,9 @@ import { validate } from '../middleware/validate.js';
 import { csrfGuard } from '../middleware/csrf.js';
 import { loginSchema, changePasswordSchema } from '../validators/auth.validators.js';
 
-export function authRoutes(loginLimiter) {
+export function authRoutes(loginLimiter, accountLoginLimiter) {
   const r = Router();
-  r.post('/login', loginLimiter, validate({ body: loginSchema }), c.login);
+  r.post('/login', loginLimiter, accountLoginLimiter, validate({ body: loginSchema }), c.login);
   r.post('/refresh', csrfGuard, c.refresh);
   r.post('/logout', csrfGuard, c.logout);
   r.get('/me', authenticate, c.me);

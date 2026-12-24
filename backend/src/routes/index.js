@@ -7,7 +7,7 @@ import {
   attendanceRoutes, examRoutes, resultRoutes, announcementRoutes, notificationRoutes, settingsRoutes, auditRoutes, reportRoutes,
 } from './operations.routes.js';
 
-export function apiRouter({ loginLimiter }) {
+export function apiRouter({ loginLimiter, accountLoginLimiter }) {
   const r = Router();
   r.get('/health', (_req, res) => {
     const dbState = ['disconnected', 'connected', 'connecting', 'disconnecting'][mongoose.connection.readyState] || 'unknown';
@@ -18,7 +18,7 @@ export function apiRouter({ loginLimiter }) {
       data: { status: healthy ? 'ok' : 'degraded', database: dbState, uptime: Math.round(process.uptime()), timestamp: new Date().toISOString() },
     });
   });
-  r.use('/auth', authRoutes(loginLimiter));
+  r.use('/auth', authRoutes(loginLimiter, accountLoginLimiter));
   r.use('/students', studentRoutes);
   r.use('/teachers', teacherRoutes);
   r.use('/departments', departmentRoutes);

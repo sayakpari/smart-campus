@@ -13,17 +13,25 @@ Older phase history: [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md).
   - Also fixed: the exam report's `department` filter used to replace the teacher's limit.
   - Test: `backend/tests/semesterScope.test.js` (13 tests; 11 of them fail on the old code).
 
+- **Phase 2: security.** Failed-login limit per account (5 per 15 min) on top of per IP (10 per 15 min).
+  - `createAccountLoginLimiter` in `backend/src/middleware/rateLimiters.js`, wired in `routes/auth.routes.js`.
+    Key = SHA-256 of the trimmed, lowercased email, whether or not the account exists, so the reply never reveals
+    if an email is registered. Counters expire by themselves (memory store, fixed window).
+  - `createApp({ apiLimiter, accountLoginLimiter })` options so tests can switch on the general API limiter (still off by default in tests, always on otherwise).
+  - Test: `backend/tests/rateLimits.test.js` (9 tests: lock, IP/case bypass, no email enumeration, expiry, success not counted, IP limit, general API limit).
+
 ## Pending
 
-- Phase 2: per-account failed-login limit; tests for it and for the general API rate limit.
 - Phase 3: safe demo seed (separate passwords from env, refuse non-local DB with defaults, demo reset command).
 - Phase 4: browser test of admin / teacher / student on desktop and mobile.
 - Phase 5: launch preparation (deploy config, SPA refresh, "server waking up" message, GitHub Actions, LICENSE, README).
 
 ## Next
 
-Phase 2.
+Phase 3.
 
 ## Known limitations
 
+- Rate-limit counters are in memory: they reset when the server restarts and are not shared between several server instances (fine for one Render instance).
+- The per-account limit lets someone lock a known account for 15 minutes by failing on purpose. This is the usual trade-off; it unlocks by itself.
 - Course announcements have no semester field. Feeds show course announcements to everyone ever enrolled in / assigned to the course.
