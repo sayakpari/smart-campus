@@ -9,7 +9,9 @@ export default function DataTable({ columns, rows, loading, error, onRetry, rowK
   const keyOf = typeof rowKey === 'function' ? rowKey : (r) => r[rowKey];
   return (
     <div className="overflow-hidden">
-      <div className="overflow-x-auto">
+      {/* relative: absolutely positioned children (e.g. sr-only headers) must scroll inside this box,
+          otherwise they stretch the page sideways on phones. */}
+      <div className="relative overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>{columns.map((c) => <th key={c.key} scope="col" className={`th ${c.headerClassName || ''}`}>{c.header}</th>)}</tr>

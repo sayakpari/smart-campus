@@ -29,17 +29,22 @@ Older phase history: [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md).
   - Login page shows the demo teacher/student hint only in dev or when `VITE_DEMO_PASSWORD` is set; never the admin password.
   - Test: `backend/tests/demoSeed.test.js` (25 tests, including a full seed and a reset on a real in-memory database).
 
+- **Phase 4: browser test.** Chrome (Playwright) against a throwaway in-memory MongoDB: 66 page visits (3 roles × desktop/mobile)
+  and 28 main-task steps, all passing. Results and a hand checklist: `docs/BROWSER_TEST.md`.
+  - Fixed: marks could be entered before the exam date (`exam.service.js`, `EnterMarks.jsx`, new test in `exams.test.js`).
+  - Fixed: table pages were wider than phone screens (`DataTable.jsx`, `EnterMarks.jsx`).
+
 ## Pending
 
-- Phase 4: browser test of admin / teacher / student on desktop and mobile.
 - Phase 5: launch preparation (deploy config, SPA refresh, "server waking up" message, GitHub Actions, LICENSE, README).
 
 ## Next
 
-Phase 4.
+Phase 5.
 
 ## Known limitations
 
 - Rate-limit counters are in memory: they reset when the server restarts and are not shared between several server instances (fine for one Render instance).
 - The per-account limit lets someone lock a known account for 15 minutes by failing on purpose. This is the usual trade-off; it unlocks by itself.
+- General API limit is 1000 requests / 15 min per IP. Users behind one shared campus IP could hit it (seen in the browser test). Phase 5 makes it configurable.
 - Course announcements have no semester field. Feeds show course announcements to everyone ever enrolled in / assigned to the course.

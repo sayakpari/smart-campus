@@ -45,6 +45,21 @@ describe('Examinations and results', () => {
     expect((await api().get(`/api/v1/examinations/${exam._id}/marks`).set(auth(fx.s1.token))).status).toBe(403);
   });
 
+  it('rejects marks before the examination date, accepts them on the day', async () => {
+    const future = (await api().post('/api/v1/examinations').set(auth(fx.teacher.token))
+      .send(examBody({ title: 'Future final', examDate: new Date(Date.now() + 5 * 86400000).toISOString() }))).body.data;
+    const early = await api().post(`/api/v1/examinations/${future._id}/marks`).set(auth(fx.teacher.token))
+      .send({ marks: [{ student: String(fx.s1.student._id), marksObtained: 30 }] });
+    expect(early.status).toBe(400);
+    expect(early.body.message).toMatch(/on or after the examination date/);
+    expect(await Result.countDocuments({ examination: future._id })).toBe(0);
+    const today = (await api().post('/api/v1/examinations').set(auth(fx.teacher.token))
+      .send(examBody({ title: 'Today quiz', examDate: new Date().toISOString() }))).body.data;
+    const onDay = await api().post(`/api/v1/examinations/${today._id}/marks`).set(auth(fx.teacher.token))
+      .send({ marks: [{ student: String(fx.s1.student._id), marksObtained: 30 }] });
+    expect(onDay.status).toBe(200);
+  });
+
   it('rejects marks above total, negative marks and non-enrolled students', async () => {
     const over = await api().post(`/api/v1/examinations/${exam._id}/marks`).set(auth(fx.teacher.token))
       .send({ marks: [{ student: String(fx.s1.student._id), marksObtained: 51 }] });

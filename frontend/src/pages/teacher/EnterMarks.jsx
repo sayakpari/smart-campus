@@ -30,7 +30,9 @@ export default function EnterMarks() {
   }, [sheet.data]);
 
   const exam = sheet.data?.exam;
-  const locked = exam?.isPublished || exam?.status === 'cancelled';
+  // Marks are only accepted on or after the exam day (the API enforces the same rule, by UTC day).
+  const notYet = Boolean(exam) && new Date(exam.examDate).toISOString().slice(0, 10) > new Date().toISOString().slice(0, 10);
+  const locked = exam?.isPublished || exam?.status === 'cancelled' || notYet;
   const errors = useMemo(() => {
     if (!exam) return {};
     const e = {};
@@ -69,9 +71,9 @@ export default function EnterMarks() {
           actions={<div className="flex gap-1"><StatusBadge status={exam.status} />{exam.isPublished && <Badge tone="green">Published</Badge>}</div>}
           bodyClassName="p-0"
         >
-          {locked && <p className="border-b border-amber-100 bg-amber-50 px-5 py-2 text-sm text-amber-800">{exam.isPublished ? 'Results are published. Use “Request correction” to change a mark; an administrator must approve it.' : 'This examination is cancelled.'}</p>}
+          {locked && <p className="border-b border-amber-100 bg-amber-50 px-5 py-2 text-sm text-amber-800">{exam.isPublished ? 'Results are published. Use “Request correction” to change a mark; an administrator must approve it.' : notYet ? 'This examination has not taken place yet. Marks can be entered from the exam date.' : 'This examination is cancelled.'}</p>}
           {!sheet.data.students.length ? <EmptyState title="No enrolled students" /> : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-slate-50"><tr><th className="th">Student</th><th className="th">Marks</th><th className="th">Absent</th><th className="th">Remarks</th><th className="th">Grade</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">

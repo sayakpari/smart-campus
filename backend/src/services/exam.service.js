@@ -2,6 +2,7 @@ import { Examination, Result, Enrollment, Student, Course, Semester } from '../m
 import { ApiError } from '../utils/ApiError.js';
 import { withTransaction } from '../utils/transaction.js';
 import { escapeRegex, getSort } from '../utils/pagination.js';
+import { toUtcDay, todayUtc } from '../utils/date.js';
 import { ROLES } from '../config/constants.js';
 import { assertCanManageCourse, teacherScope, studentPairs, pairsFilter, withScope } from './access.service.js';
 import { getSettings, calculateGrade } from './settings.service.js';
@@ -130,6 +131,7 @@ export async function enterMarks(id, { marks }, user) {
   await assertCanManageCourse(user, exam.course, exam.semester);
   if (exam.isPublished) throw ApiError.badRequest('Results are already published. Submit a correction request instead.');
   if (exam.status === 'cancelled') throw ApiError.badRequest('Cannot enter marks for a cancelled examination');
+  if (toUtcDay(exam.examDate) > todayUtc()) throw ApiError.badRequest('Marks can only be entered on or after the examination date');
 
   const ids = marks.map((m) => m.student);
   if (new Set(ids).size !== ids.length) throw ApiError.badRequest('Each student can only appear once');
