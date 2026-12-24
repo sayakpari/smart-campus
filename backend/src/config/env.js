@@ -17,6 +17,8 @@ const schema = z.object({
   COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).optional(),
   // Number of reverse proxies in front of the app (Render = 1; Vercel rewrite -> Render = 2).
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  // General API limit per client IP per 15 minutes. Raise it if many users share one public IP (campus NAT).
+  API_RATE_LIMIT: z.coerce.number().int().min(100).max(1000000).default(1000),
 });
 
 function loadEnv() {

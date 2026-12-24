@@ -8,6 +8,45 @@ let onAuthFailure = () => {};
 let refreshPromise = null;
 
 export const setAccessToken = (t) => { accessToken = t; };
+
+/**
+ * Free hosting (Render) puts the API to sleep when idle; the first request then hangs or fails with
+ * no response / a gateway error while it starts (up to about a minute). Those errors mean "waking up",
+ * not "your request was wrong".
+ */
+export function isServerWakingError(error) {
+  // The user's own device is offline: that is a connection problem, not a sleeping server.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (error?.response) return [502, 503, 504].includes(error.response.status);
+  return ['ECONNABORTED', 'ERR_NETWORK', 'ETIMEDOUT'].includes(error?.code) || error?.message === 'Network Error';
+}
+
+// Tiny observable for the server status: 'ok' | 'waking'. The ServerWakeBanner and AuthProvider subscribe.
+let serverStatus = 'ok';
+const statusListeners = new Set();
+export const getServerStatus = () => serverStatus;
+export function subscribeServerStatus(fn) {
+  statusListeners.add(fn);
+  return () => statusListeners.delete(fn);
+}
+export function reportServerStatus(status) {
+  if (status === serverStatus) return;
+  serverStatus = status;
+  statusListeners.forEach((fn) => fn(status));
+}
+const noteError = (error) => { if (isServerWakingError(error)) reportServerStatus('waking'); };
+
+/** Pings /health; marks the server ok or still waking. */
+export async function checkServerHealth() {
+  try {
+    await axios.get(`${API_URL}/health`, { timeout: 15000 });
+    reportServerStatus('ok');
+    return true;
+  } catch {
+    reportServerStatus('waking');
+    return false;
+  }
+}
 export const getAccessToken = () => accessToken;
 export const setAuthFailureHandler = (fn) => { onAuthFailure = fn; };
 
@@ -32,6 +71,7 @@ export function refreshSession() {
         setAccessToken(res.data.data.accessToken);
         return res.data.data;
       })
+      .catch((error) => { noteError(error); throw error; })
       .finally(() => { refreshPromise = null; });
   }
   return refreshPromise;
@@ -40,6 +80,7 @@ export function refreshSession() {
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
+    noteError(error);
     const original = error.config;
     const status = error.response?.status;
     const isAuthCall = original?.url?.startsWith('/auth/');
@@ -59,6 +100,9 @@ api.interceptors.response.use(
 
 /** Normalises any API/network error into { message, errors, status }. */
 export function parseError(error) {
+  if (isServerWakingError(error) && !error?.response?.data?.message) {
+    return { message: 'The server is waking up (free hosting sleeps when idle). Please wait a moment and try again.', errors: [], status: error?.response?.status || 0, waking: true };
+  }
   if (error?.response?.data) {
     const { message, errors } = error.response.data;
     return { message: message || 'Request failed', errors: errors || [], status: error.response.status };

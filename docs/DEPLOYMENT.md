@@ -36,7 +36,7 @@ Option B – **Manual web service**:
 |---|---|
 | Root directory | `backend` |
 | Runtime | Node |
-| Build command | `npm install` |
+| Build command | `npm ci --omit=dev` (production dependencies only, exactly as locked) |
 | Start command | `npm start` |
 | Health check path | `/api/v1/health` |
 
@@ -52,7 +52,9 @@ Environment variables (Render → Environment):
 | `CLIENT_URL` | the Vercel URL, e.g. `https://smart-campus.vercel.app` (comma-separate several) |
 | `JWT_ACCESS_EXPIRES_IN` | `15m` |
 | `JWT_REFRESH_EXPIRES_DAYS` | `7` |
+| `COOKIE_SAMESITE` | `none` (frontend and API are on different sites; use `lax` only with the Vercel proxy below) |
 | `TRUST_PROXY` | `1` (use `2` if you also proxy through Vercel, see below) |
+| `API_RATE_LIMIT` | `1000` requests per IP per 15 minutes (raise it if many users share one campus IP) |
 
 Generate secrets with: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 
@@ -66,7 +68,28 @@ Public registration does not exist. In the Render **Shell** (or locally against 
 ADMIN_EMAIL=you@university.edu ADMIN_PASSWORD='A-Strong-Passw0rd' ADMIN_NAME='Registrar' npm run seed:admin
 ```
 
-Do not store `ADMIN_PASSWORD` as a permanent environment variable. Never run `npm run seed` against production (it refuses unless forced).
+Do not store `ADMIN_PASSWORD` as a permanent environment variable.
+
+### Optional: public demo data
+
+For a portfolio demo, seed fictional data once from your own computer, pointing at the Atlas URI
+(the seed refuses a remote database unless both passwords are set, differ, and are not the defaults):
+
+```bash
+cd backend
+# backend/.env: MONGODB_URI=<Atlas URI>, NODE_ENV=development, plus the JWT/cookie secrets
+SEED_DEMO_PASSWORD='<public demo password>' SEED_ADMIN_PASSWORD='<private admin password>' npm run seed
+```
+
+The seed marks the database as a demo. To wipe visitor changes later (from your computer or the Render Shell):
+
+```bash
+SEED_DEMO_PASSWORD='<same demo password>' SEED_ADMIN_PASSWORD='<same admin password>' npm run demo:reset
+```
+
+`demo:reset` refuses any database without the demo marker, so it can never wipe a real database.
+To show the demo teacher/student login on the sign-in page, set `VITE_DEMO_PASSWORD` on Vercel to the
+demo password (it becomes public; never use the admin password there). Never seed a real university's database.
 
 ## 3. Frontend on Vercel
 
@@ -95,6 +118,9 @@ To make the cookie first-party, proxy the API through Vercel:
 2. Set `VITE_API_URL=/api/v1` on Vercel.
 3. On Render set `COOKIE_SAMESITE=lax` and `TRUST_PROXY=2`.
 
+Note: while Render is waking up, a proxied request can take a long time or fail. The app shows a
+"server is waking up" banner and retries automatically in both setups.
+
 ## 4. Production verification checklist
 
 Run after each deployment (replace the URLs):
@@ -113,7 +139,9 @@ In the browser:
 - [ ] Admin assigns the teacher and enrolls the student.
 - [ ] Teacher marks attendance; student sees the percentage.
 - [ ] Teacher enters marks; student cannot see them; admin publishes; student sees the result and a notification.
-- [ ] Direct navigation to a deep link (e.g. `/admin/students`) works.
+- [ ] Direct navigation to a deep link (e.g. `/admin/students`) works, and refreshing it keeps you there.
+- [ ] After 15+ idle minutes, the first visit shows "The server is waking up…" and then loads by itself.
+- [ ] On a phone, the ☰ menu works and no page scrolls sideways.
 - [ ] Swagger UI loads at `$API/docs`.
 
 ## Troubleshooting
@@ -125,4 +153,5 @@ In the browser:
 | Browser shows CORS errors | `CLIENT_URL` on Render must exactly match the Vercel origin (scheme + host, no trailing slash). |
 | Logged out after every reload | Third-party cookies blocked (Safari) → use the proxy setup above. |
 | `Transaction numbers are only allowed on a replica set member` | You are using a standalone local `mongod`; use Atlas or `npm run db:local`. |
-| First request after idle is slow | Render free instances sleep after inactivity; the first request wakes them up. |
+| First request after idle is slow | Render free instances sleep after ~15 idle minutes; the first request takes up to a minute. The app shows a "waking up" banner and retries. |
+| `429 Too many requests` for many users at once | Users share one public IP (campus network): raise `API_RATE_LIMIT` on Render. |

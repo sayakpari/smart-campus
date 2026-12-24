@@ -3,6 +3,7 @@ import { AuthProvider } from '@/context/AuthContext.jsx';
 import { ToastProvider } from '@/context/ToastContext.jsx';
 import ErrorBoundary from '@/components/ErrorBoundary.jsx';
 import AppRoutes from '@/routes/AppRoutes.jsx';
+import ServerWakeBanner from '@/components/ServerWakeBanner.jsx';
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
         <ToastProvider>
           <AuthProvider>
             <AppRoutes />
+            <ServerWakeBanner />
           </AuthProvider>
         </ToastProvider>
       </BrowserRouter>

@@ -13,7 +13,7 @@ Reviewed on 2026-12-04 against the requirements in the project brief. Each contr
 | Refresh-token **rotation** with SHA-256 hashes stored server-side; **reuse detection revokes all sessions** | `auth.service.refresh` (atomic `findOneAndUpdate`) | `auth.test.js` "rotates refresh tokens and detects reuse" |
 | Access token kept in memory only (not `localStorage`) | `frontend/src/services/api.js` | code review (grep: no `localStorage`) |
 | Generic login error + equal-time response for unknown emails (no enumeration) | dummy bcrypt comparison in `auth.service.login` | `auth.test.js`; measured live: ~0.5 s for known and unknown emails |
-| Login rate limiting (10 failed attempts / 15 min / IP) + global API limit | `middleware/rateLimiters.js` | `auth.test.js` "returns 429" |
+| Failed-login limits: 10 / 15 min per IP **and** 5 / 15 min per account (keyed by the hashed email, identical for unknown emails, so no account enumeration; expires by itself) + general API limit (`API_RATE_LIMIT`, default 1000 / 15 min / IP) | `middleware/rateLimiters.js` | `auth.test.js` "returns 429", `rateLimits.test.js` (9 tests) |
 | Logout revokes the refresh session | `auth.service.logout` | `auth.test.js` |
 | Password change revokes all sessions and invalidates older access tokens | `passwordChangedAt` check in `middleware/auth.js` | `auth.test.js` |
 | Deactivation / archiving takes effect immediately (account re-checked on every request) | `middleware/auth.js` | `auth.test.js`, `people.test.js` |
@@ -22,7 +22,7 @@ Reviewed on 2026-12-04 against the requirements in the project brief. Each contr
 ## Authorization
 
 - Role checks on every route (`authorize(...)`), enforced on the backend; frontend guards are only UX.
-- Ownership/assignment checks in services: teachers can only act on courses they are assigned to (`access.service.js`); students are always scoped to their own profile – query parameters for other students are ignored; notifications are filtered by owner in the query itself; announcements can only be edited by their author or an admin.
+- Ownership/assignment checks in services: teachers can only act on the **course + semester pairs** they are assigned to (`teacherScope` / `pairsFilter` in `access.service.js`), for reads, writes, summaries, reports, dashboards and CSV exports – the same course taught by another teacher in another semester stays hidden (`semesterScope.test.js`, 13 tests); students only see exams of semesters they are enrolled in; students are always scoped to their own profile – query parameters for other students are ignored; notifications are filtered by owner in the query itself; announcements can only be edited by their author or an admin.
 - Results are invisible to students until published; published results change only via the audited correction workflow (teacher request → admin approval).
 - Verified by `authorization.test.js` (20 forbidden-access cases), plus the attendance, exam, communication and E2E tests.
 
@@ -52,6 +52,12 @@ Reviewed on 2026-12-04 against the requirements in the project brief. Each contr
 - `.env` files are git-ignored; only `.env.example` files with empty values are committed. Development seed credentials are printed only by the dev seed, which refuses to run in production.
 - `npm audit --omit=dev`: **0 vulnerabilities** in backend and frontend.
 
+## Demo data safety
+
+- `npm run seed` / `npm run demo:reset` take `SEED_DEMO_PASSWORD` (teachers, students) and a different `SEED_ADMIN_PASSWORD` from the environment; built-in defaults work only for a localhost database, and remote databases are refused with missing or default passwords (`seeds/demoGuards.js`).
+- `demo:reset` only runs on a database carrying the demo marker; `seed` refuses an unmarked database that already has users. Neither prints passwords. All demo data is fictional (reserved `smartcampus.example` domain).
+- Verified by `demoSeed.test.js` (25 tests, including a full seed and reset on a real database).
+
 ## Auditing
 
 Administrative actions (account creation/updates/archival/status, department/course/semester changes, assignments, enrollments, attendance corrections, exam changes, result publication and corrections, announcements, settings) are written to `auditLogs` with actor, entity and details, visible to admins under Settings → Audit log. Attendance and result records also carry their own correction history.
@@ -61,6 +67,6 @@ Administrative actions (account creation/updates/archival/status, department/cou
 1. **Safari and third-party cookies**: with separate Vercel and Render domains Safari drops the refresh cookie, forcing re-login on reload. Use the documented Vercel proxy for a first-party cookie.
 2. **Atlas network access**: Render's free tier has no static IP, so `0.0.0.0/0` may be needed; prefer a plan with static outbound IPs.
 3. Rate limits use the in-memory store (per instance). With several API instances, switch to a shared store (e.g. Redis).
-4. Teachers can view results and attendance for any semester of a course they have been assigned to in any semester (scope is course-level, not course+semester).
+4. ~~Teachers could view other semesters of a course they once taught~~ – fixed on 2026-12-24 (course + semester scope). Course announcements still have no semester field, so feeds show them to everyone ever enrolled in or assigned to the course.
 5. Swagger UI is public (documentation only, no data). Disable or protect it if the API surface should not be advertised.
 6. No email-based password reset; admins reset accounts. Multi-factor authentication is a recommended future enhancement for admin accounts.

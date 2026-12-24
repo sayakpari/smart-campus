@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { refreshSession, setAccessToken, setAuthFailureHandler } from '@/services/api.js';
+import { refreshSession, setAccessToken, setAuthFailureHandler, isServerWakingError, subscribeServerStatus } from '@/services/api.js';
 import { authService } from '@/services/resources.js';
 
 const AuthContext = createContext(null);
@@ -9,13 +9,25 @@ export function AuthProvider({ children }) {
   const [initializing, setInitializing] = useState(true);
 
   // Restore the session on page load using the HttpOnly refresh cookie.
+  // If the API is still waking up (free hosting cold start), keep waiting and try again once it is up,
+  // instead of sending a logged-in user to the login page.
   useEffect(() => {
     let cancelled = false;
-    refreshSession()
-      .then((data) => { if (!cancelled) setUser(data.user); })
-      .catch(() => { if (!cancelled) setUser(null); })
-      .finally(() => { if (!cancelled) setInitializing(false); });
-    return () => { cancelled = true; };
+    let unsubscribe = () => {};
+    const restore = () => refreshSession()
+      .then((data) => { if (!cancelled) { setUser(data.user); setInitializing(false); } })
+      .catch((err) => {
+        if (cancelled) return;
+        if (isServerWakingError(err)) {
+          unsubscribe();
+          unsubscribe = subscribeServerStatus((status) => { if (status === 'ok') { unsubscribe(); restore(); } });
+          return;
+        }
+        setUser(null);
+        setInitializing(false);
+      });
+    restore();
+    return () => { cancelled = true; unsubscribe(); };
   }, []);
 
   useEffect(() => {

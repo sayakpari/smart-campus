@@ -6,7 +6,8 @@ services:
     runtime: node
     rootDir: backend
     plan: free
-    buildCommand: npm install
+    # Production dependencies only, exactly as locked (skips test tools such as mongodb-memory-server).
+    buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /api/v1/health
     autoDeploy: true
@@ -17,6 +18,7 @@ services:
         value: "22"
       - key: MONGODB_URI
         sync: false
+      # The exact Vercel URL, e.g. https://smart-campus.vercel.app (no trailing slash; comma-separate several).
       - key: CLIENT_URL
         sync: false
       - key: JWT_ACCESS_SECRET
@@ -29,5 +31,11 @@ services:
         value: 15m
       - key: JWT_REFRESH_EXPIRES_DAYS
         value: "7"
+      # Frontend (vercel.app) and API (onrender.com) are different sites: the refresh cookie must be
+      # SameSite=None; Secure. Use "lax" with TRUST_PROXY=2 only if Vercel proxies /api (see docs/DEPLOYMENT.md).
+      - key: COOKIE_SAMESITE
+        value: none
       - key: TRUST_PROXY
         value: "1"
+      - key: API_RATE_LIMIT
+        value: "1000"

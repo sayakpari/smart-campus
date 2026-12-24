@@ -34,13 +34,26 @@ Older phase history: [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md).
   - Fixed: marks could be entered before the exam date (`exam.service.js`, `EnterMarks.jsx`, new test in `exams.test.js`).
   - Fixed: table pages were wider than phone screens (`DataTable.jsx`, `EnterMarks.jsx`).
 
-## Pending
+- **Phase 5: launch preparation.**
+  - `render.yaml`: `npm ci --omit=dev`, explicit `COOKIE_SAMESITE=none`, `API_RATE_LIMIT`. Verified locally: production-only install starts
+    in production mode, CORS allows only `CLIENT_URL` with credentials, refresh cookie is `HttpOnly; Secure; SameSite=None; Path=/api/v1/auth`.
+  - `vercel.json` SPA rewrite checked with a Vercel-style server: 12 direct URLs return 200, refresh keeps users on deep pages
+    (`frontend/tests/deployConfig.test.js` guards the config).
+  - "The server is waking up…" banner with automatic checks and *Retry now*; session restore waits for the server instead of logging out
+    (`ServerWakeBanner.jsx`, `services/api.js`, `AuthContext.jsx`, `frontend/tests/ServerWake.test.jsx`). Verified in Chrome by stopping and restarting the API.
+  - `API_RATE_LIMIT` env (default 1000 / 15 min / IP).
+  - `.github/workflows/ci.yml` (backend tests; frontend tests + build), `LICENSE` (MIT), README / DEPLOYMENT / SECURITY updated,
+    screenshots retaken with fictional data.
 
-- Phase 5: launch preparation (deploy config, SPA refresh, "server waking up" message, GitHub Actions, LICENSE, README).
+## Pending (needs you – I stop here and ask)
+
+- Create the GitHub repository and push `feature/complete-project`; open a pull request and merge.
+- MongoDB Atlas, Render and Vercel accounts and deployment; seeding the live demo database.
+- After deployment: replace "Coming soon" with the live link; run the production checklist in `docs/DEPLOYMENT.md`.
 
 ## Next
 
-Phase 5.
+Push to GitHub (waiting for approval).
 
 ## Known limitations
 

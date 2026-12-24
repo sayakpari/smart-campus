@@ -44,7 +44,7 @@ export function createApp(options = {}) {
   app.use(sanitizeRequest);
   if (!env.isTest) app.use(morgan(env.isProduction ? 'combined' : 'dev'));
 
-  const apiLimiter = createApiLimiter(options.apiLimiter);
+  const apiLimiter = createApiLimiter({ limit: env.API_RATE_LIMIT, ...options.apiLimiter });
   const apiLimiterOn = !env.isTest || Boolean(options.apiLimiter);
   app.use('/api', (req, res, next) => (apiLimiterOn ? apiLimiter(req, res, next) : next()));
 
