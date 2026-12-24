@@ -190,7 +190,7 @@ export const openApiSpec = {
         },
       },
       PageMeta: { type: 'object', properties: { page: num, limit: num, total: num, totalPages: num } },
-      LoginRequest: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', example: 'admin@smartcampus.edu' }, password: { type: 'string', example: 'Password@123' } } },
+      LoginRequest: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', example: 'admin@smartcampus.example' }, password: { type: 'string', example: 'Password@123' } } },
       ChangePasswordRequest: { type: 'object', required: ['currentPassword', 'newPassword'], properties: { currentPassword: str, newPassword: { type: 'string', description: 'Min 8 chars, upper, lower and digit' } } },
       AuthResponse: { type: 'object', properties: { accessToken: str, user: { type: 'object', properties: { id, name: str, email: str, role: { type: 'string', enum: ['ADMIN', 'TEACHER', 'STUDENT'] }, profile: { type: 'object' } } } } },
       StatusRequest: { type: 'object', required: ['isActive'], properties: { isActive: bool } },

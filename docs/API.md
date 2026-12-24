@@ -244,7 +244,7 @@ Required: `fullName`, `email`, `password`, `studentId`, `dateOfBirth`, `departme
 ```json
 {
   "fullName": "Jane Doe",
-  "email": "jane.doe@smartcampus.edu",
+  "email": "jane.doe@smartcampus.example",
   "password": "Password@123",
   "studentId": "CS26999",
   "phone": "+1 555 0100",
@@ -281,8 +281,8 @@ Required: `fullName`, `email`, `password`, `employeeId`, `department`, `joiningD
 
 ```json
 {
-  "fullName": "Dr. Ada Lovelace",
-  "email": "ada@smartcampus.edu",
+  "fullName": "Dr. Mira Kovac",
+  "email": "mira.kovac@smartcampus.example",
   "password": "Password@123",
   "employeeId": "EMP099",
   "department": "{{departmentId}}",

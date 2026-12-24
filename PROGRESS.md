@@ -20,15 +20,23 @@ Older phase history: [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md).
   - `createApp({ apiLimiter, accountLoginLimiter })` options so tests can switch on the general API limiter (still off by default in tests, always on otherwise).
   - Test: `backend/tests/rateLimits.test.js` (9 tests: lock, IP/case bypass, no email enumeration, expiry, success not counted, IP limit, general API limit).
 
+- **Phase 3: safe public demo.**
+  - Separate passwords: `SEED_DEMO_PASSWORD` (teachers, students) and `SEED_ADMIN_PASSWORD` (admin), both from env;
+    they must differ. Defaults are refused for any non-localhost database (`backend/src/seeds/demoGuards.js`).
+  - Fictional data only: real people's names replaced, emails on the reserved `smartcampus.example` domain (`demoData.js`, API docs, Postman).
+  - `npm run demo:reset` (`src/seeds/demoReset.js`) only runs on a database with the demo marker written by `npm run seed`.
+    `npm run seed` refuses a database that has users but no marker. Neither prints passwords.
+  - Login page shows the demo teacher/student hint only in dev or when `VITE_DEMO_PASSWORD` is set; never the admin password.
+  - Test: `backend/tests/demoSeed.test.js` (25 tests, including a full seed and a reset on a real in-memory database).
+
 ## Pending
 
-- Phase 3: safe demo seed (separate passwords from env, refuse non-local DB with defaults, demo reset command).
 - Phase 4: browser test of admin / teacher / student on desktop and mobile.
 - Phase 5: launch preparation (deploy config, SPA refresh, "server waking up" message, GitHub Actions, LICENSE, README).
 
 ## Next
 
-Phase 3.
+Phase 4.
 
 ## Known limitations
 

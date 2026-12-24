@@ -12,6 +12,7 @@
     "dev": "node --watch src/server.js",
     "seed": "node src/seeds/seed.js",
     "seed:admin": "node src/seeds/createAdmin.js",
+    "demo:reset": "node src/seeds/demoReset.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:local": "node scripts/local-db.js",

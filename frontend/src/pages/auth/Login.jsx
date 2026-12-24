@@ -10,6 +10,10 @@ import { useAuth } from '@/context/AuthContext.jsx';
 import { parseError } from '@/services/api.js';
 import { ROLE_HOME } from '@/utils/navigation.js';
 
+// Public demo password for the demo teacher and student only (never the admin's). Set VITE_DEMO_PASSWORD
+// for a public demo; in local development the seed's local default is shown.
+const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || (import.meta.env.DEV ? 'Password@123' : '');
+
 export default function Login() {
   const { login, user, initializing } = useAuth();
   const navigate = useNavigate();
@@ -59,10 +63,11 @@ export default function Login() {
           </button>
         </form>
 
-        {import.meta.env.DEV && (
+        {DEMO_PASSWORD && (
           <div className="mt-8 rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-500">
-            <p className="font-medium text-slate-600">Development seed accounts (password: Password@123)</p>
-            <p>admin@smartcampus.edu · priya.raman@smartcampus.edu · student@smartcampus.edu</p>
+            <p className="font-medium text-slate-600">Demo accounts (password: {DEMO_PASSWORD})</p>
+            <p>Teacher: priya.raman@smartcampus.example</p>
+            <p>Student: student@smartcampus.example</p>
           </div>
         )}
       </div>

@@ -120,5 +120,6 @@ MongoDB transactions require a **replica set or sharded cluster**. Every MongoDB
 
 ## Seed data
 
-- `npm run seed` – **development only** (refuses when `NODE_ENV=production`). Wipes the database and creates 4 departments, 6 teachers, 40 students, 11 courses, 3 semesters, assignments, ~90 enrollments, ~2,200 attendance records, examinations (published and unpublished), results, announcements and notifications. All accounts use `SEED_PASSWORD` (default `Password@123`).
+- `npm run seed` – first-time demo seed. Wipes the database and creates fictional data: 4 departments, 6 teachers, 40 students, 11 courses, 3 semesters, assignments, ~90 enrollments, ~2,200 attendance records, examinations (published and unpublished), results, announcements and notifications. All emails use the reserved `smartcampus.example` domain. Teachers and students use `SEED_DEMO_PASSWORD`; the admin uses a different `SEED_ADMIN_PASSWORD`. The built-in defaults only work on a localhost database. It refuses `NODE_ENV=production` and any database that already has users but no demo marker (unless `--force`), and writes a marker to the `demo_marker` collection.
+- `npm run demo:reset` – resets a public demo to fresh data. Runs only on a database with the demo marker (no override), with the same password rules. Rules: `backend/src/seeds/demoGuards.js`.
 - `npm run seed:admin` – **production-safe** initial admin provisioning from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Validates password strength, is idempotent, never overwrites an existing account.

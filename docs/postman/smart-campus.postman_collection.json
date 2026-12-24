@@ -21,11 +21,12 @@
     },
     {
       "key": "adminEmail",
-      "value": "admin@smartcampus.edu"
+      "value": "admin@smartcampus.example"
     },
     {
       "key": "password",
-      "value": "Password@123"
+      "value": "",
+      "description": "Admin password: SEED_ADMIN_PASSWORD, or the local-only default listed in the README."
     },
     {
       "key": "accessToken",
@@ -330,7 +331,7 @@
             "description": "Required role: ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"email\": \"jane.doe@smartcampus.edu\",\n  \"password\": \"Password@123\",\n  \"studentId\": \"CS26999\",\n  \"phone\": \"+1 555 0100\",\n  \"dateOfBirth\": \"2005-02-10\",\n  \"gender\": \"female\",\n  \"address\": \"1 Campus Road\",\n  \"department\": \"{{departmentId}}\",\n  \"semester\": 1,\n  \"admissionDate\": \"2026-08-01\"\n}",
+              "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"email\": \"jane.doe@smartcampus.example\",\n  \"password\": \"Password@123\",\n  \"studentId\": \"CS26999\",\n  \"phone\": \"+1 555 0100\",\n  \"dateOfBirth\": \"2005-02-10\",\n  \"gender\": \"female\",\n  \"address\": \"1 Campus Road\",\n  \"department\": \"{{departmentId}}\",\n  \"semester\": 1,\n  \"admissionDate\": \"2026-08-01\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -615,7 +616,7 @@
             "description": "Required role: ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Dr. Ada Lovelace\",\n  \"email\": \"ada@smartcampus.edu\",\n  \"password\": \"Password@123\",\n  \"employeeId\": \"EMP099\",\n  \"department\": \"{{departmentId}}\",\n  \"designation\": \"Professor\",\n  \"joiningDate\": \"2020-01-15\"\n}",
+              "raw": "{\n  \"fullName\": \"Dr. Mira Kovac\",\n  \"email\": \"mira.kovac@smartcampus.example\",\n  \"password\": \"Password@123\",\n  \"employeeId\": \"EMP099\",\n  \"department\": \"{{departmentId}}\",\n  \"designation\": \"Professor\",\n  \"joiningDate\": \"2020-01-15\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

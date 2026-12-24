@@ -115,13 +115,22 @@ npm run dev
 cd frontend && npm run dev
 ```
 
-Development seed accounts (password `Password@123`):
+Demo accounts (all data is fictional; emails use the reserved `smartcampus.example` domain):
 
-| Role | Email |
-|---|---|
-| Admin | `admin@smartcampus.edu` |
-| Teacher | `priya.raman@smartcampus.edu`, `alan.turing@smartcampus.edu` |
-| Student | `student@smartcampus.edu` |
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@smartcampus.example` | `SEED_ADMIN_PASSWORD` (local-only default `Admin@Local123`) |
+| Teacher | `priya.raman@smartcampus.example`, `arun.mehta@smartcampus.example` | `SEED_DEMO_PASSWORD` (local-only default `Password@123`) |
+| Student | `student@smartcampus.example` | `SEED_DEMO_PASSWORD` |
+
+The defaults only work when `MONGODB_URI` points at this machine. For any other database (Atlas)
+the seed refuses to run unless both `SEED_DEMO_PASSWORD` and `SEED_ADMIN_PASSWORD` are set, are
+different, and are not the defaults. The seed never prints passwords.
+
+**Resetting a public demo:** `npm run demo:reset` wipes and re-creates the demo data. It only runs on a
+database that `npm run seed` marked as a demo (a `demo_marker` document); on any other database it
+refuses and changes nothing. `npm run seed` itself refuses to wipe a database that has users but no
+marker (unless `--force`).
 
 For a real installation provision the first admin instead of seeding:
 `ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run seed:admin`
