@@ -3,7 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { withTransaction } from '../utils/transaction.js';
 import { escapeRegex, getSort } from '../utils/pagination.js';
 import { ROLES } from '../config/constants.js';
-import { assertCanManageCourse, teacherCourseIds, studentCourseIds } from './access.service.js';
+import { assertCanManageCourse, teacherScope, studentPairs, pairsFilter, withScope } from './access.service.js';
 import { getSettings, calculateGrade } from './settings.service.js';
 import { audit } from './audit.service.js';
 import { notifyUsers } from './notification.service.js';
@@ -53,10 +53,12 @@ export async function listExams(query, pg, user) {
   for (const k of ['course', 'semester', 'status']) if (query[k]) filter[k] = query[k];
   if (query.isPublished !== undefined) filter.isPublished = query.isPublished;
   if (query.search) filter.title = new RegExp(escapeRegex(query.search), 'i');
-  if (user.role !== ROLES.ADMIN) {
-    const allowed = (user.role === ROLES.TEACHER ? await teacherCourseIds(user.profileId) : await studentCourseIds(user.profileId)).map(String);
-    if (query.course && !allowed.includes(String(query.course))) throw ApiError.forbidden('You do not have access to this course');
-    if (!query.course) filter.course = { $in: allowed };
+  // Exams belong to a course in a semester: limit teachers and students to their own pairs.
+  if (user.role === ROLES.TEACHER) withScope(filter, await teacherScope(user.profileId, query));
+  if (user.role === ROLES.STUDENT) {
+    const pairs = await studentPairs(user.profileId);
+    if (query.course && !pairs.some((p) => String(p.course) === String(query.course))) throw ApiError.forbidden('You do not have access to this course');
+    withScope(filter, pairsFilter(pairs));
   }
   const [items, total] = await Promise.all([
     Examination.find(filter)
@@ -197,9 +199,9 @@ export async function listResults(query, pg, user) {
     filter.student = user.profileId;
     filter.isPublished = true; // hidden until publication
   } else if (user.role === ROLES.TEACHER) {
-    const mine = (await teacherCourseIds(user.profileId)).map(String);
-    if (query.course && !mine.includes(String(query.course))) throw ApiError.forbidden('You are not assigned to this course');
-    if (!query.course) filter.course = { $in: mine };
+    // Results carry no semester: limit them through the examinations of the teacher's course + semester pairs.
+    const examIds = await Examination.distinct('_id', await teacherScope(user.profileId, { course: query.course }));
+    withScope(filter, { examination: { $in: examIds } });
   }
   const q = Result.find(filter)
     .sort(getSort(query.sort, ['marksObtained', 'percentage', 'createdAt'], { createdAt: -1 }))

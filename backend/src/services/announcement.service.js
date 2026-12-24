@@ -49,7 +49,9 @@ async function resolveRecipients(a) {
 async function assertTargets(data, user) {
   if (user.role === ROLES.TEACHER) {
     if (data.audience !== 'course') throw ApiError.forbidden('Teachers can only post announcements to their own courses');
-    await assertTeacherAssigned(user.profileId, data.course);
+    // Course announcements reach the current semester's class, so the teacher must teach it this semester.
+    const current = await getCurrentSemester();
+    await assertTeacherAssigned(user.profileId, data.course, current?._id);
   }
   if (data.audience === 'course' && !(await Course.exists({ _id: data.course }))) throw ApiError.badRequest('Course not found');
   if (data.audience === 'department' && !(await Department.exists({ _id: data.department }))) throw ApiError.badRequest('Department not found');
@@ -87,7 +89,8 @@ export async function updateAnnouncement(id, input, user) {
   const a = await loadOwned(id, user);
   const data = normalizeTargets(input);
   const merged = { audience: a.audience, course: a.course, department: a.department, ...data };
-  await assertTargets(merged, user);
+  // Re-check targets only when they change, so a teacher can still fix the text of an old announcement.
+  if (user.role === ROLES.ADMIN || 'audience' in input || 'course' in input || 'department' in input) await assertTargets(merged, user);
   Object.assign(a, data);
   await a.save();
   await audit(user, 'ANNOUNCEMENT_UPDATED', 'Announcement', a._id, { fields: Object.keys(input) });

@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import {
   Student, Teacher, Department, Course, Enrollment, Attendance, Examination, Result, Announcement, CourseAssignment, Notification,
 } from '../models/index.js';
-import { getCurrentSemester, teacherCourseIds } from './access.service.js';
+import { getCurrentSemester, teacherPairs, pairsFilter, withScope } from './access.service.js';
 import { getSettings, attendancePercent } from './settings.service.js';
 import { getStudentSummary } from './attendance.service.js';
 import { getFeed } from './announcement.service.js';
@@ -89,12 +89,13 @@ export async function attendanceReport({ semester, course, department } = {}) {
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export async function examinationReport({ semester, course, department } = {}, courseIds) {
+/** `scope` (optional) is an extra filter, e.g. a teacher's course + semester pairs; it is always applied on top of the query. */
+export async function examinationReport({ semester, course, department } = {}, scope) {
   const filter = { isPublished: true };
   if (semester) filter.semester = semester;
   if (course) filter.course = course;
-  if (courseIds) filter.course = course ? course : { $in: courseIds };
-  if (department) filter.course = { $in: await Course.distinct('_id', { department }) };
+  if (department) withScope(filter, { course: { $in: await Course.distinct('_id', { department }) } });
+  if (scope) withScope(filter, scope);
   const exams = await Examination.find(filter).populate('course', 'code title').sort({ examDate: -1 }).limit(200).lean();
   const stats = await Result.aggregate([
     { $match: { examination: { $in: exams.map((e) => e._id) } } },
@@ -160,13 +161,14 @@ export async function teacherDashboard(user) {
   const assignments = await CourseAssignment.find({ teacher: user.profileId, ...(current ? { semester: current._id } : {}) })
     .populate('course', 'code title').lean();
   const pairs = assignments.map((a) => ({ course: a.course._id, semester: a.semester }));
-  const courseIds = pairs.map((p) => p.course);
+  // Same course in another semester may belong to another teacher: always match course AND semester.
+  const scope = pairsFilter(pairs);
   const today = todayUtc();
   const [studentIds, upcomingExams, pendingMarks, markedToday, feed, unread] = await Promise.all([
-    pairs.length ? Enrollment.distinct('student', { $or: pairs, status: 'enrolled' }) : [],
-    Examination.find({ course: { $in: courseIds }, examDate: { $gte: today }, status: 'scheduled' }).populate('course', 'code').sort({ examDate: 1 }).limit(5).lean(),
-    Examination.find({ course: { $in: courseIds }, examDate: { $lt: new Date() }, isPublished: false, status: { $ne: 'cancelled' } }).populate('course', 'code').sort({ examDate: -1 }).limit(5).lean(),
-    Attendance.distinct('course', { course: { $in: courseIds }, date: today }),
+    pairs.length ? Enrollment.distinct('student', withScope({ status: 'enrolled' }, scope)) : [],
+    Examination.find(withScope({ examDate: { $gte: today }, status: 'scheduled' }, scope)).populate('course', 'code').sort({ examDate: 1 }).limit(5).lean(),
+    Examination.find(withScope({ examDate: { $lt: new Date() }, isPublished: false, status: { $ne: 'cancelled' } }, scope)).populate('course', 'code').sort({ examDate: -1 }).limit(5).lean(),
+    Attendance.distinct('course', withScope({ date: today }, scope)),
     getFeed(user, { skip: 0, limit: 5 }),
     Notification.countDocuments({ user: user.id, isRead: false }),
   ]);
@@ -185,17 +187,17 @@ export async function teacherDashboard(user) {
     upcomingExams,
     pendingMarks,
     announcements: feed.items,
-    examPerformance: (await examinationReport({}, await teacherCourseIds(user.profileId))).slice(0, 8).reverse(),
+    examPerformance: (await examinationReport({}, pairsFilter(await teacherPairs(user.profileId)))).slice(0, 8).reverse(),
   };
 }
 
 export async function studentDashboard(user) {
   const current = await getCurrentSemester();
   const enrollments = await Enrollment.find({ student: user.profileId, status: 'enrolled' }).populate('course', 'code title credits').lean();
-  const courseIds = enrollments.map((e) => e.course._id);
+  const scope = pairsFilter(enrollments.map((e) => ({ course: e.course._id, semester: e.semester })));
   const [attendance, upcomingExams, results, feed, unread] = await Promise.all([
     getStudentSummary(user.profileId, current ? { semester: current._id } : {}),
-    Examination.find({ course: { $in: courseIds }, examDate: { $gte: todayUtc() }, status: 'scheduled' }).populate('course', 'code title').sort({ examDate: 1 }).limit(5).lean(),
+    Examination.find(withScope({ examDate: { $gte: todayUtc() }, status: 'scheduled' }, scope)).populate('course', 'code title').sort({ examDate: 1 }).limit(5).lean(),
     getMyResults(user.profileId),
     getFeed(user, { skip: 0, limit: 5 }),
     Notification.countDocuments({ user: user.id, isRead: false }),

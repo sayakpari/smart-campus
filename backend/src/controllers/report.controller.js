@@ -2,7 +2,7 @@ import * as reports from '../services/report.service.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { sendCsv } from '../utils/csv.js';
 import { ROLES } from '../config/constants.js';
-import { teacherCourseIds } from '../services/access.service.js';
+import { teacherScope } from '../services/access.service.js';
 
 const respond = (req, res, data, filename, columns) =>
   req.validated?.query?.format === 'csv' ? sendCsv(res, filename, columns, data) : sendSuccess(res, { data });
@@ -32,8 +32,9 @@ export const attendance = async (req, res) =>
   ]);
 
 export const examinations = async (req, res) => {
-  const courseIds = req.user.role === ROLES.TEACHER ? await teacherCourseIds(req.user.profileId) : undefined;
-  return respond(req, res, await reports.examinationReport(req.validated.query, courseIds), 'examination-performance.csv', [
+  // Teachers: only exams of the course + semester pairs they taught (also for CSV export).
+  const scope = req.user.role === ROLES.TEACHER ? await teacherScope(req.user.profileId, req.validated.query) : undefined;
+  return respond(req, res, await reports.examinationReport(req.validated.query, scope), 'examination-performance.csv', [
     { key: 'course', label: 'Course' }, { key: 'title', label: 'Examination' }, { key: 'type', label: 'Type' },
     { key: 'examDate', label: 'Date' }, { key: 'students', label: 'Students' }, { key: 'passed', label: 'Passed' },
     { key: 'failed', label: 'Failed' }, { key: 'passPercent', label: 'Pass %' }, { key: 'averagePercent', label: 'Average %' },

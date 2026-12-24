@@ -5,7 +5,7 @@ import { toUtcDay, todayUtc } from '../utils/date.js';
 import { withTransaction } from '../utils/transaction.js';
 import { ROLES } from '../config/constants.js';
 import { getSort } from '../utils/pagination.js';
-import { assertCanManageCourse, assertTeacherAssigned, teacherCourseIds } from './access.service.js';
+import { assertCanManageCourse, assertTeacherAssigned, teacherPairs, teacherScope, pairsFilter, withScope } from './access.service.js';
 import { getSettings, attendancePercent } from './settings.service.js';
 import { audit } from './audit.service.js';
 import { notifyUsers } from './notification.service.js';
@@ -73,7 +73,7 @@ export async function getAttendanceSheet({ course, semester, date: dateInput }, 
     .select('fullName studentId semester')
     .sort({ fullName: 1 })
     .lean();
-  const records = await Attendance.find({ course, date }).lean();
+  const records = await Attendance.find({ course, semester, date }).lean();
   const recMap = new Map(records.map((r) => [String(r.student), r]));
   return {
     date,
@@ -94,11 +94,8 @@ export async function listAttendance(query, pg, user) {
     if (query.to) filter.date.$lte = toUtcDay(query.to);
   }
   if (user.role === ROLES.STUDENT) filter.student = user.profileId;
-  if (user.role === ROLES.TEACHER) {
-    const mine = (await teacherCourseIds(user.profileId)).map(String);
-    if (query.course && !mine.includes(String(query.course))) throw ApiError.forbidden('You are not assigned to this course');
-    if (!query.course) filter.course = { $in: mine };
-  }
+  // Teachers only see the course + semester pairs they taught, not the same course in other semesters.
+  if (user.role === ROLES.TEACHER) withScope(filter, await teacherScope(user.profileId, query));
   const [items, total] = await Promise.all([
     Attendance.find(filter)
       .sort(getSort(query.sort, ['date', 'status', 'createdAt'], { date: -1 }))
@@ -151,6 +148,12 @@ export async function getCourseSummary({ course, semester }, user) {
   if (semester) match.semester = oid(semester);
   const enrollFilter = { course, status: 'enrolled' };
   if (semester) enrollFilter.semester = semester;
+  if (user?.role === ROLES.TEACHER) {
+    // Without a semester, summarise only the semesters this teacher taught the course.
+    const scope = pairsFilter(await teacherPairs(user.profileId, { course, semester }));
+    withScope(match, scope);
+    withScope(enrollFilter, scope);
+  }
   const [rows, enrollments, sessions] = await Promise.all([
     aggregateCounts(match),
     Enrollment.find(enrollFilter).select('student').lean(),
@@ -175,9 +178,7 @@ export async function getStudentSummary(studentId, { semester } = {}, user) {
   const settings = await getSettings();
   const match = { student: oid(studentId) };
   if (semester) match.semester = oid(semester);
-  if (user?.role === ROLES.TEACHER) {
-    match.course = { $in: (await teacherCourseIds(user.profileId)).map(oid) };
-  }
+  if (user?.role === ROLES.TEACHER) withScope(match, pairsFilter(await teacherPairs(user.profileId)));
   const rows = await aggregateCounts(match);
   const courses = await Course.find({ _id: { $in: rows.map((r) => r._id.course) } }).select('code title').lean();
   const cMap = new Map(courses.map((c) => [String(c._id), c]));
@@ -206,6 +207,6 @@ export async function assertCanViewStudent(user, studentId) {
     if (String(user.profileId) !== String(studentId)) throw ApiError.forbidden();
     return;
   }
-  const courses = await teacherCourseIds(user.profileId);
-  if (!(await Enrollment.exists({ student: studentId, course: { $in: courses } }))) throw ApiError.forbidden('Student is not enrolled in your courses');
+  const scope = pairsFilter(await teacherPairs(user.profileId));
+  if (!(await Enrollment.exists(withScope({ student: studentId }, scope)))) throw ApiError.forbidden('Student is not enrolled in your courses');
 }
