@@ -8,6 +8,8 @@ import Unauthorized from '@/pages/auth/Unauthorized.jsx';
 import NotFound from '@/pages/auth/NotFound.jsx';
 
 // Route-level code splitting keeps the initial bundle small.
+const About = lazy(() => import('@/pages/About.jsx'));
+
 const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard.jsx'));
 const Students = lazy(() => import('@/pages/admin/Students.jsx'));
 const StudentForm = lazy(() => import('@/pages/admin/StudentForm.jsx'));
@@ -50,6 +52,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/about" element={page(<About />)} />
       <Route path="/unauthorized" element={<Unauthorized />} />
       <Route path="/" element={<RoleRedirect />} />
       {/* Role-neutral deep links used by notifications. */}

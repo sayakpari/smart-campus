@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, LogIn, GraduationCap } from 'lucide-react';
@@ -70,6 +70,11 @@ export default function Login() {
             <p>Student: student@smartcampus.example</p>
           </div>
         )}
+
+        <p className="mt-6 text-xs text-slate-500">
+          Student project with fictional demo data. Don&apos;t enter your real college password.{' '}
+          <Link to="/about" className="font-medium text-primary-700 underline hover:text-primary-900">About this project</Link>
+        </p>
       </div>
     </AuthLayout>
   );

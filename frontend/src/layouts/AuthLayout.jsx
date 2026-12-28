@@ -12,7 +12,7 @@ export default function AuthLayout({ children }) {
           <h1 className="text-3xl font-semibold leading-tight">One place for every<br />academic workflow.</h1>
           <p className="mt-4 max-w-md text-primary-200">Students, faculty and administrators manage courses, attendance, examinations and results from a single secure portal.</p>
         </div>
-        <p className="text-sm text-primary-400">© {new Date().getFullYear()} Smart Campus University</p>
+        <p className="text-sm text-primary-400">© {new Date().getFullYear()} Smart Campus Institute of Technology (Demo)</p>
       </div>
       <div className="flex items-center justify-center p-6 sm:p-12">{children}</div>
     </div>

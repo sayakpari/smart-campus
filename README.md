@@ -223,4 +223,4 @@ Phase checklist and status: [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) for the code. The campus photos in `frontend/public/college` are **not** covered by the MIT licence: they, including the resized and blurred versions, are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Authors and sources: [docs/PHOTO_CREDITS.md](docs/PHOTO_CREDITS.md).

@@ -27,3 +27,6 @@ Thumbs.db
 
 # Local development database files
 backend/.local-db/
+
+# Original photos for the About page (only the resized copies in frontend/public/college are published)
+college-photos/
