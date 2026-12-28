@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import mongoose from 'mongoose';
 import { api } from './helpers.js';
-import { User, Department, Teacher } from '../src/models/index.js';
+import { User, Department, Teacher, Student, Semester, Setting, Course, CourseAssignment, Enrollment, Examination, Announcement } from '../src/models/index.js';
 import {
   isLocalMongoUri, resolveSeedPasswords, getDemoMarker, DEFAULT_DEMO_PASSWORD, DEFAULT_ADMIN_PASSWORD, DEMO_EMAIL_DOMAIN,
 } from '../src/seeds/demoGuards.js';
@@ -86,7 +86,7 @@ describe('Demo seed and reset on a real database', () => {
 
   it('seeds fictional data with separate admin and demo passwords, and marks the database', async () => {
     const summary = await runDemoSeed({ mode: 'seed', uri: LOCAL_URI, vars, force: true });
-    expect(summary.counts).toMatchObject({ departments: 4, teachers: 6, students: 40 });
+    expect(summary.counts).toMatchObject({ departments: 4, teachers: 8, students: 40, courses: 24, enrollments: 120, attendance: 2880 });
     expect(await getDemoMarker(mongoose.connection.db)).toMatchObject({ isDemo: true });
 
     const emails = await User.distinct('email');
@@ -99,6 +99,44 @@ describe('Demo seed and reset on a real database', () => {
     expect((await login(summary.logins.student, DEMO)).status).toBe(200);
     expect((await login(summary.logins.teachers[0].split(' ')[0], DEMO)).status).toBe(200);
   }, 120000);
+
+  it('looks like a fictional Indian engineering college, with no real college or company names', async () => {
+    expect((await Setting.findOne({ key: 'global' })).institutionName).toBe('Smart Campus Institute of Technology (Demo)');
+    expect((await Department.distinct('code')).sort()).toEqual(['CSBS', 'CSE', 'ECE', 'IT']);
+    expect((await Semester.distinct('name')).sort()).toEqual(['Even Semester', 'Odd Semester']);
+    expect(await Course.distinct('title')).toEqual(expect.arrayContaining([
+      'Data Structures', 'Database Management Systems', 'Operating Systems', 'Computer Networks', 'Software Engineering', 'Business Communication',
+    ]));
+    // The same demo logins as before.
+    for (const handle of ['admin', 'priya.raman', 'student']) expect(await User.exists({ email: `${handle}@${DEMO_EMAIL_DOMAIN}` })).toBeTruthy();
+
+    const everything = [];
+    for (const M of [User, Department, Teacher, Student, Semester, Setting, Course, Examination, Announcement]) everything.push(await M.find().lean());
+    const text = JSON.stringify(everything);
+    expect(text).not.toMatch(/netaji|subhash|nsec\b/i);
+    const announcements = JSON.stringify(everything.at(-1));
+    expect(announcements).toMatch(/placement drive/i);
+    expect(announcements).toMatch(/tech fest/i);
+    expect(announcements).not.toMatch(/\b(tcs|tata|infosys|wipro|cognizant|accenture|capgemini|ibm|google|microsoft|amazon|deloitte|hcl)\b/i);
+  });
+
+  it('is consistent: students take the courses of their own department and semester, and every course has a teacher from it', async () => {
+    const enrollments = await Enrollment.find().populate('student course').lean();
+    expect(enrollments.every((e) => String(e.student.department) === String(e.course.department) && e.student.semester === e.course.semesterLevel)).toBe(true);
+    expect((await Enrollment.distinct('student')).length).toBe(40);
+    const assignments = await CourseAssignment.find().populate('teacher course').lean();
+    expect(assignments).toHaveLength(24);
+    expect(assignments.every((a) => String(a.teacher.department) === String(a.course.department))).toBe(true);
+
+    // Past exams are in the past, on weekdays; the demo student and the demo teacher share a course.
+    const exams = await Examination.find().lean();
+    expect(exams.every((x) => (x.status === 'completed') === (x.examDate <= new Date()) && ![0, 6].includes(x.examDate.getUTCDay()))).toBe(true);
+    const teacherUser = await User.findOne({ email: `priya.raman@${DEMO_EMAIL_DOMAIN}` });
+    const studentUser = await User.findOne({ email: `student@${DEMO_EMAIL_DOMAIN}` });
+    const taught = assignments.filter((a) => String(a.teacher.user) === String(teacherUser._id)).map((a) => a.course.code);
+    const taken = enrollments.filter((e) => String(e.student.user) === String(studentUser._id)).map((e) => e.course.code);
+    expect(taken.filter((c) => taught.includes(c))).toEqual(expect.arrayContaining(['CS301']));
+  });
 
   it('demo:reset restores fresh demo data on a marked database', async () => {
     await Department.create({ code: 'JUNK', name: 'Visitor junk' });

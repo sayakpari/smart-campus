@@ -2,6 +2,8 @@
 
 A full-stack MERN application that lets university **administrators**, **teachers** and **students** manage academic work from one secure portal: people, departments, courses, semesters, enrollment, attendance, examinations, results, announcements, notifications and analytics.
 
+> Inspired by my college, Netaji Subhash Engineering College. This is a personal project, not an official college website. All demo data is fictional.
+
 **Live demo:** Coming soon · **License:** [MIT](LICENSE) · **CI:** GitHub Actions runs every test and the production build ([workflow](.github/workflows/ci.yml))
 
 ![Admin dashboard](docs/screenshots/admin-dashboard.png)
