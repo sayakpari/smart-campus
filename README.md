@@ -4,7 +4,17 @@ A full-stack MERN application that lets university **administrators**, **teacher
 
 > Inspired by my college, Netaji Subhash Engineering College. This is a personal project, not an official college website. All demo data is fictional.
 
-**Live demo:** Coming soon · **License:** [MIT](LICENSE) · **CI:** GitHub Actions runs every test and the production build ([workflow](.github/workflows/ci.yml))
+## Live Demo
+
+**Live link:** https://smart-campus-kappa-lemon.vercel.app
+
+- **Teacher:** `priya.raman@smartcampus.example`
+- **Student:** `student@smartcampus.example`
+- **Demo password (both):** `CampusDemo2024`
+
+> **Note:** the free server sleeps when idle, so the first visit can take up to a minute.
+
+**License:** [MIT](LICENSE) · **CI:** GitHub Actions runs every test and the production build ([workflow](.github/workflows/ci.yml))
 
 ![Admin dashboard](docs/screenshots/admin-dashboard.png)
 
@@ -202,7 +212,6 @@ Phase checklist and status: [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md)
 
 ## Known limitations
 
-- **Not deployed yet** – the live demo link is coming soon; the deployment steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Safari and cross-site cookies** – with the frontend on `vercel.app` and the API on `onrender.com`, Safari blocks the refresh cookie, so Safari users sign in again after a reload. The documented Vercel proxy makes the cookie first-party.
 - **Free-tier cold start** – Render's free plan sleeps after ~15 idle minutes; the first visit then takes up to a minute (the app shows a waking-up banner). Notifications for announcements scheduled during that time are sent when it wakes.
 - **Rate limits are in memory** – counters reset on restart and are per server instance. Users behind one shared campus IP share the general limit (`API_RATE_LIMIT`).
