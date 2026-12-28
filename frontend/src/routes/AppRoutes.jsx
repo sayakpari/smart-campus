@@ -3,13 +3,13 @@ import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute, { RoleRedirect } from './ProtectedRoute.jsx';
 import DashboardLayout from '@/layouts/DashboardLayout.jsx';
 import LoadingSpinner from '@/components/LoadingSpinner.jsx';
+// Public page: loaded up front so it shows at once, even while the backend is waking up.
+import About from '@/pages/About.jsx';
 import Login from '@/pages/auth/Login.jsx';
 import Unauthorized from '@/pages/auth/Unauthorized.jsx';
 import NotFound from '@/pages/auth/NotFound.jsx';
 
 // Route-level code splitting keeps the initial bundle small.
-const About = lazy(() => import('@/pages/About.jsx'));
-
 const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard.jsx'));
 const Students = lazy(() => import('@/pages/admin/Students.jsx'));
 const StudentForm = lazy(() => import('@/pages/admin/StudentForm.jsx'));
@@ -52,7 +52,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/about" element={page(<About />)} />
+      <Route path="/about" element={<About />} />
       <Route path="/unauthorized" element={<Unauthorized />} />
       <Route path="/" element={<RoleRedirect />} />
       {/* Role-neutral deep links used by notifications. */}
