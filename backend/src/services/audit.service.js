@@ -11,7 +11,7 @@ export async function audit(actor, action, entity, entityId, details = {}, sessi
   }
 }
 
-export async function listAuditLogs({ page, limit, skip }, filter = {}) {
+export async function listAuditLogs({ limit, skip }, filter = {}) {
   const [items, total] = await Promise.all([
     AuditLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).populate('actor', 'name email role').lean(),
     AuditLog.countDocuments(filter),

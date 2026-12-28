@@ -10,7 +10,7 @@ export async function notifyUsers(userIds, { type = 'system', title, message, li
   return docs.length;
 }
 
-export async function listNotifications(userId, { page, limit, skip }, unread) {
+export async function listNotifications(userId, { limit, skip }, unread) {
   const filter = { user: userId };
   if (unread !== undefined) filter.isRead = !unread;
   const [items, total, unreadCount] = await Promise.all([
