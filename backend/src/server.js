@@ -13,7 +13,14 @@ async function start() {
   }
 
   const app = createApp();
-  const server = app.listen(env.PORT, () => logger.info(`Smart Campus API listening on port ${env.PORT} (${env.NODE_ENV})`));
+  const server = app.listen(env.PORT, (err) => {
+    // Express also calls this when the start failed, for example because the port is taken.
+    if (err) {
+      logger.error(err.code === 'EADDRINUSE' ? `Port ${env.PORT} is already used by another program. Close it or set another PORT.` : `Could not start the server: ${err.message}`);
+      process.exit(1);
+    }
+    logger.info(`Smart Campus API listening on port ${env.PORT} (${env.NODE_ENV})`);
+  });
 
   const notifier = startAnnouncementNotifier();
 
