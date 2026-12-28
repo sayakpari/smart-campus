@@ -274,5 +274,5 @@ describe('Announcement notifications', () => {
     await runDueAnnouncements();
     expect(await Notification.countDocuments()).toBe(before);
     expect(await Announcement.countDocuments({ notifyStatus: 'done' })).toBe(await Announcement.countDocuments());
-  });
+  }, 120000); // 49 accounts with bcrypt: slow on a laptop running on battery
 });
