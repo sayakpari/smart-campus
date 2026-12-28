@@ -12,6 +12,18 @@ const POPULATE = [
   { path: 'createdBy', select: 'name role' },
 ];
 
+// Real importance for sorting. Alphabetical order would put "normal" above "important".
+// Worked out in the query, so existing records need no migration; a missing priority counts as normal.
+const PRIORITY_RANK = {
+  $switch: {
+    branches: [
+      { case: { $eq: ['$priority', 'urgent'] }, then: 2 },
+      { case: { $eq: ['$priority', 'important'] }, then: 1 },
+    ],
+    default: 0,
+  },
+};
+
 /** Resolves the user ids an announcement targets. */
 async function resolveRecipients(a) {
   switch (a.audience) {
@@ -145,8 +157,17 @@ export async function getFeed(user, pg) {
     $and: [{ $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }, { $or: or }],
   };
   const [items, total] = await Promise.all([
-    Announcement.find(filter).sort({ priority: -1, publishAt: -1 }).skip(pg.skip).limit(pg.limit).populate(POPULATE).lean(),
+    Announcement.aggregate([
+      { $match: filter },
+      { $addFields: { priorityRank: PRIORITY_RANK } },
+      // _id breaks ties, so no announcement is repeated or lost between pages.
+      { $sort: { priorityRank: -1, publishAt: -1, _id: -1 } },
+      { $skip: pg.skip },
+      { $limit: pg.limit },
+      { $unset: 'priorityRank' },
+    ]),
     Announcement.countDocuments(filter),
   ]);
+  await Announcement.populate(items, POPULATE.map((p) => ({ ...p, options: { lean: true } })));
   return { items, total };
 }
