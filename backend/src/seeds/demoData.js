@@ -184,7 +184,7 @@ export async function seedDemoData({ adminPassword, demoPassword }) {
     { title: 'Faculty meeting on Friday', body: 'All faculty members are requested to attend the academic council meeting on Friday at 3 PM.', audience: 'teachers', publishAt: new Date(today.getTime() - 1 * DAY), createdBy: admin._id },
     { title: 'CSE project expo', body: 'The CSE department project expo will be held next month. Register your teams with the department office.', audience: 'department', department: cse._id, publishAt: new Date(today.getTime() - 3 * DAY), createdBy: admin._id },
     { title: 'Data Structures: extra lab session', body: 'An extra lab session for CS201 is scheduled for Saturday 10 AM in Lab 3.', audience: 'course', course: courses[2]._id, publishAt: new Date(today.getTime() - 1 * DAY), createdBy: teachers[1].user },
-  ]);
+  ].map((a) => ({ ...a, notifyStatus: 'done' }))); // sample data must not notify anyone
 
   await Notification.insertMany([
     { user: students[0].user, type: 'result', title: 'Result published', message: 'Midterm Examination results are now available.', link: '/student/results' },

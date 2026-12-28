@@ -49,7 +49,7 @@ erDiagram
 | 10 | `examinations` | Exam definition, marks thresholds, publication state | `course`, `semester` |
 | 11 | `results` | Marks, percentage, grade, pass flag, correction workflow | `examination`, `student`, `course` |
 | 12 | `announcements` | Targeted notices with publish/expiry dates | `course?`, `department?`, `createdBy` |
-| 13 | `notifications` | In-app notifications with read state | `user` |
+| 13 | `notifications` | In-app notifications with read state | `user`, `announcement?` |
 | + | `settings` | Singleton: grade scale, attendance rules, institution name | — |
 | + | `auditLogs` | Administrative audit trail | `actor → users` |
 
@@ -89,7 +89,9 @@ erDiagram
 | results | `examination, student` | **unique compound** | One result per student per exam |
 | results | `student, isPublished` | compound | Student result queries |
 | announcements | `isArchived, publishAt` / `audience, course, department` | compound | Feeds |
+| announcements | `notifyStatus, publishAt` | compound | Finds announcements whose notifications are still to be sent |
 | notifications | `user, isRead, createdAt` | compound | Inbox and unread count |
+| notifications | `user, announcement` | **unique compound (partial)** | One notification per user per announcement; other notifications are not limited |
 | auditLogs | `createdAt`, `entity, entityId` | | Audit browsing |
 
 ## Validation

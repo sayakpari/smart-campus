@@ -12,12 +12,16 @@ const announcementSchema = new mongoose.Schema(
     publishAt: { type: Date, default: Date.now },
     expiresAt: { type: Date, default: null },
     isArchived: { type: Boolean, default: false },
+    // Whether users still have to be notified. Set by the service, with no default on purpose:
+    // a default would turn older announcements into "pending" ones when they are edited.
+    notifyStatus: { type: String, enum: ['pending', 'done'], select: false },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true },
 );
 
 announcementSchema.index({ isArchived: 1, publishAt: -1 });
+announcementSchema.index({ notifyStatus: 1, publishAt: 1 });
 announcementSchema.index({ audience: 1, course: 1, department: 1 });
 
 announcementSchema.pre('validate', function checkTarget() {

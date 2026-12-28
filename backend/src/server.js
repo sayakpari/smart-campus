@@ -1,6 +1,7 @@
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
+import { startAnnouncementNotifier } from './jobs/announcementNotifier.js';
 import { logger } from './utils/logger.js';
 
 async function start() {
@@ -14,9 +15,13 @@ async function start() {
   const app = createApp();
   const server = app.listen(env.PORT, () => logger.info(`Smart Campus API listening on port ${env.PORT} (${env.NODE_ENV})`));
 
+  const notifier = startAnnouncementNotifier();
+
   const shutdown = (signal) => {
     logger.info(`${signal} received, shutting down gracefully`);
+    const notifierStopped = notifier.stop();
     server.close(async () => {
+      await notifierStopped;
       await disconnectDB();
       process.exit(0);
     });

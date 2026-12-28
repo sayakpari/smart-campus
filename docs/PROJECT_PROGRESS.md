@@ -21,13 +21,13 @@ Legend: ✅ done and verified · ⏳ pending · ⛔ blocked (needs external acco
 | 11 | Examinations & results | ✅ | Marks validation, grading, publication, correction workflow – `exams.test.js` |
 | 12 | Announcements & notifications | ✅ | Targeting, dates, ownership, unread counts – `communication.test.js` |
 | 13 | Reports & analytics | ✅ | Reports + CSV export – `reports.test.js`, Newman |
-| 14 | Testing & security review | ✅ | 163 backend + 29 frontend tests passing (was 115 + 17 on 2026-12-04); semester leak fixed; per-account login limit; browser test (`docs/BROWSER_TEST.md`); `docs/SECURITY.md` |
+| 14 | Testing & security review | ✅ | 188 backend + 29 frontend tests passing (was 115 + 17 on 2026-12-04); semester leak fixed; per-account login limit; browser test (`docs/BROWSER_TEST.md`); `docs/SECURITY.md` |
 | 15 | Cloud deployment | ⛔ | Configuration prepared (`render.yaml`, `vercel.json`, `docs/DEPLOYMENT.md`); requires the owner's Atlas, Render and Vercel accounts |
 | 16 | Documentation & final verification | ✅ (local) | README, API, database, deployment, security docs; local end-to-end verification complete. Production verification pending Phase 15 |
 
 ## Verification log (local)
 
-- `backend: npm test` → **14 files, 163 tests passed** (in-memory MongoDB replica set, real transactions). 2026-12-04: 11 files, 115 tests.
+- `backend: npm test` → **16 files, 188 tests passed** (in-memory MongoDB replica set, real transactions). 2026-12-04: 11 files, 115 tests.
 - `frontend: npm test` → **7 files, 29 tests passed**; `npm run build` succeeds. 2026-12-04: 5 files, 17 tests.
 - Live stack (API + Vite + local replica set with seed data):
   - Scripted E2E: health, CORS allow/deny, login for all 3 roles, refresh via cookie, dashboards with real totals, role denials, attendance marking, marks entry, publication, student result visibility, notifications, CSV, Swagger, logout – **22/22 passed**.

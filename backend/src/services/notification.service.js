@@ -2,10 +2,10 @@ import { Notification } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 
 /** Creates one notification per user id. */
-export async function notifyUsers(userIds, { type = 'system', title, message, link = '' }, session) {
+export async function notifyUsers(userIds, { type = 'system', title, message, link = '', announcement }, session) {
   const unique = [...new Set(userIds.map(String))];
   if (!unique.length) return 0;
-  const docs = unique.map((user) => ({ user, type, title, message, link }));
+  const docs = unique.map((user) => ({ user, type, title, message, link, announcement }));
   await Notification.insertMany(docs, { session });
   return docs.length;
 }

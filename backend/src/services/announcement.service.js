@@ -1,10 +1,12 @@
-import { Announcement, User, Student, Teacher, Enrollment, CourseAssignment, Course, Department } from '../models/index.js';
+import { Announcement, Notification, User, Student, Teacher, Enrollment, CourseAssignment, Course, Department } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getSort, escapeRegex } from '../utils/pagination.js';
 import { ROLES } from '../config/constants.js';
 import { assertTeacherAssigned, getCurrentSemester } from './access.service.js';
 import { notifyUsers } from './notification.service.js';
 import { audit } from './audit.service.js';
+import { withTransaction } from '../utils/transaction.js';
+import { logger } from '../utils/logger.js';
 
 const POPULATE = [
   { path: 'course', select: 'code title' },
@@ -24,7 +26,9 @@ const PRIORITY_RANK = {
   },
 };
 
-/** Resolves the user ids an announcement targets. */
+const activeUsers = (ids) => User.distinct('_id', { _id: { $in: ids }, isActive: true });
+
+/** Resolves the ids of the active users an announcement targets. */
 async function resolveRecipients(a) {
   switch (a.audience) {
     case 'all':
@@ -44,18 +48,83 @@ async function resolveRecipients(a) {
         Student.distinct('user', { _id: { $in: studentIds } }),
         Teacher.distinct('user', { _id: { $in: teacherIds } }),
       ]);
-      return [...su, ...tu];
+      return activeUsers([...su, ...tu]);
     }
     case 'department': {
       const [su, tu] = await Promise.all([
         Student.distinct('user', { department: a.department, isArchived: false }),
         Teacher.distinct('user', { department: a.department, isArchived: false }),
       ]);
-      return [...su, ...tu];
+      return activeUsers([...su, ...tu]);
     }
     default:
       return [];
   }
+}
+
+/** Live announcements whose users have not been notified yet. */
+const dueFilter = (now) => ({
+  notifyStatus: 'pending',
+  isArchived: false,
+  publishAt: { $lte: now },
+  $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+});
+
+let indexReady = null;
+/** Resolves once the unique user + announcement index exists. Tried again after a failure. */
+function ensureNotificationIndex() {
+  indexReady ??= Notification.createIndexes().catch((err) => { indexReady = null; throw err; });
+  return indexReady;
+}
+
+/**
+ * Notifies the users of one announcement, if it is due. Returns how many were notified.
+ *
+ * The notifications and the "done" mark are saved in one transaction, so a crash saves neither and
+ * MongoDB drops the dead server's claim when its transaction expires (60 seconds by default).
+ * If two servers try together, or the announcement is edited meanwhile, one transaction conflicts,
+ * starts again and re-reads the announcement.
+ */
+export async function deliverAnnouncement(id) {
+  await ensureNotificationIndex();
+  return withTransaction(async (session) => {
+    const a = await Announcement.findOne({ _id: id, ...dueFilter(new Date()) }).session(session).lean();
+    if (!a) return 0;
+    const already = await Notification.distinct('user', { announcement: a._id }).session(session);
+    const skip = new Set([a.createdBy, ...already].map(String));
+    const recipients = (await resolveRecipients(a)).filter((userId) => !skip.has(String(userId)));
+    // "/announcements" is resolved by the frontend to the recipient's role-specific page.
+    const sent = await notifyUsers(recipients, {
+      type: 'announcement', title: `New announcement: ${a.title}`.slice(0, 200), message: a.body.slice(0, 200), link: '/announcements', announcement: a._id,
+    }, session);
+    await Announcement.updateOne({ _id: a._id }, { notifyStatus: 'done' }, { session, timestamps: false });
+    return sent;
+  });
+}
+
+/** Sends every due announcement. One that fails stays pending for the next run and does not block the others. */
+export async function runDueAnnouncements({ shouldStop = () => false } = {}) {
+  const due = await Announcement.find(dueFilter(new Date())).sort({ publishAt: 1 }).select('_id').lean();
+  for (const { _id } of due) {
+    if (shouldStop()) return;
+    try {
+      await deliverAnnouncement(_id);
+    } catch (err) {
+      logger.error(`Could not send notifications for announcement ${_id}: ${err.message}`);
+    }
+  }
+}
+
+/**
+ * Startup work before the first run: waits for the unique index, then gives announcements from before this
+ * feature a status. Those still scheduled will be sent; those already live stay silent for good.
+ */
+export async function prepareAnnouncementNotifications() {
+  indexReady = null; // check the database again at every startup
+  await ensureNotificationIndex();
+  const missing = { notifyStatus: { $exists: false } };
+  await Announcement.updateMany({ ...missing, publishAt: { $gt: new Date() } }, { notifyStatus: 'pending' }, { timestamps: false });
+  await Announcement.updateMany(missing, { notifyStatus: 'done' }, { timestamps: false });
 }
 
 async function assertTargets(data, user) {
@@ -79,12 +148,14 @@ function normalizeTargets(data) {
 export async function createAnnouncement(input, user) {
   const data = normalizeTargets({ audience: 'all', ...input });
   await assertTargets(data, user);
-  const a = await Announcement.create({ ...data, createdBy: user.id });
-  // Notify immediately when the announcement is already live.
+  const a = await Announcement.create({ ...data, createdBy: user.id, notifyStatus: 'pending' });
+  // Notify immediately when the announcement is already live. If this fails, the every-minute check sends it.
   if (a.publishAt <= new Date()) {
-    const recipients = (await resolveRecipients(a)).filter((id) => String(id) !== String(user.id));
-    // "/announcements" is resolved by the frontend to the recipient's role-specific page.
-    await notifyUsers(recipients, { type: 'announcement', title: `New announcement: ${a.title}`.slice(0, 200), message: a.body.slice(0, 200), link: '/announcements' });
+    try {
+      await deliverAnnouncement(a._id);
+    } catch (err) {
+      logger.error(`Could not send notifications for announcement ${a._id}: ${err.message}`);
+    }
   }
   await audit(user, 'ANNOUNCEMENT_CREATED', 'Announcement', a._id, { audience: a.audience });
   return Announcement.findById(a._id).populate(POPULATE).lean();
@@ -164,7 +235,7 @@ export async function getFeed(user, pg) {
       { $sort: { priorityRank: -1, publishAt: -1, _id: -1 } },
       { $skip: pg.skip },
       { $limit: pg.limit },
-      { $unset: 'priorityRank' },
+      { $unset: ['priorityRank', 'notifyStatus'] },
     ]),
     Announcement.countDocuments(filter),
   ]);

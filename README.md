@@ -17,7 +17,7 @@ A full-stack MERN application that lets university **administrators**, **teacher
 | **Course assignments & enrollment** | Teacher ↔ course per semester; bulk enrollment with eligibility checks (department, semester level, active account) and duplicate prevention |
 | **Attendance** | Present / late / absent per day by the assigned teacher only; no future dates, no duplicates, enrolled students only; audited corrections; percentages and threshold alerts |
 | **Examinations & results** | Exams with total/passing marks, validated marks entry (only on or after the exam date), configurable grade scale, results hidden until admin publishes, correction workflow for published results |
-| **Announcements & notifications** | Target all / students / teachers / a department / a course with publish and expiry dates; in-app notifications with unread count, mark read / mark all read |
+| **Announcements & notifications** | Target all / students / teachers / a department / a course with publish and expiry dates; in-app notifications sent when an announcement goes live, with unread count, mark read / mark all read |
 | **Reports & analytics** | Live dashboards, department/enrollment/attendance/exam reports, pass percentages, grade distribution, CSV export |
 | **Operations** | Audit log, settings page, Swagger docs, Postman collection, health endpoint, safe demo seed and `demo:reset`, GitHub Actions CI |
 | **Free-hosting friendly** | "The server is waking up…" banner with automatic checks and *Retry now* while Render starts; the session is restored afterwards instead of logging the user out. Deep links survive refresh on Vercel |
@@ -202,7 +202,7 @@ Phase checklist and status: [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md)
 
 - **Not deployed yet** – the live demo link is coming soon; the deployment steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Safari and cross-site cookies** – with the frontend on `vercel.app` and the API on `onrender.com`, Safari blocks the refresh cookie, so Safari users sign in again after a reload. The documented Vercel proxy makes the cookie first-party.
-- **Free-tier cold start** – Render's free plan sleeps after ~15 idle minutes; the first visit then takes up to a minute (the app shows a waking-up banner).
+- **Free-tier cold start** – Render's free plan sleeps after ~15 idle minutes; the first visit then takes up to a minute (the app shows a waking-up banner). Notifications for announcements scheduled during that time are sent when it wakes.
 - **Rate limits are in memory** – counters reset on restart and are per server instance. Users behind one shared campus IP share the general limit (`API_RATE_LIMIT`).
 - **Course announcements have no semester** – they are shown to everyone ever enrolled in or assigned to the course.
 - **No email** – no password-reset or notification emails; admins reset accounts.
